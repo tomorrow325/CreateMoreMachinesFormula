@@ -140,9 +140,15 @@ dependencies {
     // see run/logs/latest.log of the 6.0.9 smoke test).
     implementation("com.simibubi.create:create-1.21.1:6.0.10-281") { transitive = false }
 
-    // Create: More Machines 1.21.1-3.0 (CMMM merged upstream: tiered crushing wheels,
-    // mechanical saws and encased fans are first-class CMM machines since 3.0)
-    implementation files("libs/createmoremachines-1.21.1-3.0.jar")
+    // Create: More Machines 1.21.1-3.3 (CMMM merged upstream: tiered crushing wheels,
+    // mechanical saws and encased fans are first-class CMM machines).
+    // Compile/run against 3.3 by default; -PcmmVersion=3.0 verifies the declared runtime floor.
+    def cmmVersion = providers.gradleProperty('cmmVersion').getOrElse('3.3')
+    def cmmJar = file("libs/createmoremachines-1.21.1-${cmmVersion}.jar")
+    if (!cmmJar.isFile()) {
+        throw new GradleException("Missing CMM ${cmmVersion} JAR: ${cmmJar}")
+    }
+    implementation files(cmmJar)
 
     // Ponder API (referenced by CMM class hierarchy) — pinned to the version embedded
     // in create's jarJar to avoid compiling against newer runtime API.
@@ -182,8 +188,17 @@ dependencies {
         runtimeOnly createHandMadeJars
     }
 
-    // Mekanical-Create is optional. Put its jar in libs/ when compiling/testing the integration.
-    def mekanicalCreateJars = fileTree(dir: 'libs', include: ['mekanicalcreate-*.jar'])
+    // Select one Mekanical implementation: both variants share Java packages.
+    def mekanicalCreateVariant = providers.gradleProperty('mekanicalCreateVariant').getOrElse('aenx')
+    def mekanicalCreateJarPattern
+    if (mekanicalCreateVariant == 'aenx') {
+        mekanicalCreateJarPattern = 'aenx_mekanical_create-*.jar'
+    } else if (mekanicalCreateVariant == 'original') {
+        mekanicalCreateJarPattern = 'mekanicalcreate-*.jar'
+    } else {
+        throw new GradleException("Unknown mekanicalCreateVariant '${mekanicalCreateVariant}'; use 'aenx' or 'original'.")
+    }
+    def mekanicalCreateJars = fileTree(dir: 'libs', include: [mekanicalCreateJarPattern])
     compileOnly mekanicalCreateJars
     if (!noOptionalRuntime) {
         runtimeOnly mekanicalCreateJars
@@ -236,6 +251,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
                              mod_description        : mod_description,
                              create_hand_made_version: create_hand_made_version,
                              mekanicalcreate_version : mekanicalcreate_version,
+                             aenx_mekanical_create_version: aenx_mekanical_create_version,
                              jade_version           : jade_version]
     inputs.properties replaceProperties
     expand replaceProperties

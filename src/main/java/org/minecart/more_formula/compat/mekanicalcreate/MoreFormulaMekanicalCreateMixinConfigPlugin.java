@@ -10,11 +10,18 @@ import java.util.Set;
 
 public class MoreFormulaMekanicalCreateMixinConfigPlugin implements IMixinConfigPlugin {
     private boolean mekanicalCreateLoaded;
+    private boolean aenxLoaded;
 
     @Override
     public void onLoad(String mixinPackage) {
-        mekanicalCreateLoaded = FMLLoader.getLoadingModList() != null
-                && FMLLoader.getLoadingModList().getModFileById("mekanicalcreate") != null;
+        var loadingModList = FMLLoader.getLoadingModList();
+        mekanicalCreateLoaded = loadingModList != null
+                && loadingModList.getModFileById("mekanicalcreate") != null;
+        aenxLoaded = loadingModList != null
+                && loadingModList.getModFileById("aenx_mekanical_create") != null;
+        if (mekanicalCreateLoaded && aenxLoaded) {
+            System.err.println("More Formula: Mekanical-Create 与 AENX 特供版不能同时安装");
+        }
     }
 
     @Override
@@ -24,7 +31,7 @@ public class MoreFormulaMekanicalCreateMixinConfigPlugin implements IMixinConfig
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return mekanicalCreateLoaded;
+        return mekanicalCreateLoaded && !aenxLoaded;
     }
 
     @Override

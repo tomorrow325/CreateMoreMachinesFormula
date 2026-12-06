@@ -7,6 +7,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.minecart.more_formula.compat.mekanicalcreate.AenxMekanicalCreateApiBridge;
 import org.minecart.more_formula.compat.mekanicalcreate.MekanicalCreateSpeedConfig;
 import org.slf4j.Logger;
 
@@ -26,5 +27,6 @@ public class More_formula {
         MachinePriority.register(modEventBus);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,
                 MekanicalCreateSpeedConfig.SPEC);
+        modEventBus.addListener(AenxMekanicalCreateApiBridge::register);
     }
 }

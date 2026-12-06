@@ -13,6 +13,7 @@ import org.minecart.more_formula.compat.handmade.MoreFormulaHandMadeMixinConfigP
 import org.minecart.more_formula.compat.kubejs.wrapper.MoreFormulaKubeJSConfig;
 import org.minecart.more_formula.compat.mekanicalcreate.MekanicalCreateRecipeGate;
 import org.minecart.more_formula.compat.mekanicalcreate.MekanicalCreateSpeedConfig;
+import org.minecart.more_formula.compat.mekanicalcreate.MoreFormulaAenxMekanicalCreateMixinConfigPlugin;
 import org.minecart.more_formula.compat.mekanicalcreate.MoreFormulaMekanicalCreateMixinConfigPlugin;
 import org.minecart.more_formula.util.CrushingWheelPair;
 import org.minecart.more_formula.util.MachineRoster;
@@ -227,7 +228,16 @@ public final class ConfigTest {
                 MekanicalCreateRecipeGate.ModuleKind.SPOUT) == 5);
         check("普通 Create 模块无加成", () -> MekanicalCreateSpeedConfig.getMultiplier(
                 rl("create:mechanical_press")) == 1);
-        check("并行数按倍率放大", () -> MekanicalCreateSpeedConfig.scaleParallelCount(9, 4) == 36);
+        check("并行数按 CMM 倍率和 More Formula 倍率相乘", () ->
+                MekanicalCreateSpeedConfig.scaleParallelCount(9, 4, 2) == 72);
+        check("并行数组合倍率使用 int 上限饱和", () ->
+                MekanicalCreateSpeedConfig.scaleParallelCount(
+                        Integer.MAX_VALUE, Integer.MAX_VALUE, 64) == Integer.MAX_VALUE);
+        check("并行数小于等于零保持原值", () -> MekanicalCreateSpeedConfig.scaleParallelCount(
+                0, Integer.MAX_VALUE) == 0 && MekanicalCreateSpeedConfig.scaleParallelCount(
+                -1, 2) == -1);
+        check("并行数不受工厂倍率 64 上限影响", () -> MekanicalCreateSpeedConfig.scaleParallelCount(
+                1_000_000, 1_000) == 1_000_000_000);
         check("work budget 按倍率放大", () -> MekanicalCreateSpeedConfig.scaleWorkBudget(40, 3) == 120);
         check("倍率不低于 1", () -> MekanicalCreateSpeedConfig.clampMultiplier(0) == 1);
         check("倍率上限为 64", () -> MekanicalCreateSpeedConfig.clampMultiplier(100) == 64);
@@ -327,6 +337,34 @@ public final class ConfigTest {
         check("CMM 分级破碎轮不映射序列步骤", () -> !MekanicalCreateRecipeGate.matchesSequenceModule(
                 rl("createmoremachines:netherite_crushing_wheel"), rl("create:crushing_wheel")));
 
+        // ---- Mekanical-Create：CMM 档位/机型到 processing_multiple 的映射 ----
+        check("CMM deployer 对应 deployer 倍率", () -> "deployer".equals(
+                MekanicalCreateRecipeGate.cmmMachineTypeName(MekanicalCreateRecipeGate.ModuleKind.DEPLOYER)));
+        check("CMM press 对应 press 倍率", () -> "press".equals(
+                MekanicalCreateRecipeGate.cmmMachineTypeName(MekanicalCreateRecipeGate.ModuleKind.PRESS)));
+        check("CMM mixer 对应 mixer 倍率", () -> "mixer".equals(
+                MekanicalCreateRecipeGate.cmmMachineTypeName(MekanicalCreateRecipeGate.ModuleKind.MIXER)));
+        check("CMM spout 对应 spout 倍率", () -> "spout".equals(
+                MekanicalCreateRecipeGate.cmmMachineTypeName(MekanicalCreateRecipeGate.ModuleKind.SPOUT)));
+        check("CMM crushing wheel 对应 crushing_wheel 倍率", () -> "crushing_wheel".equals(
+                MekanicalCreateRecipeGate.cmmMachineTypeName(MekanicalCreateRecipeGate.ModuleKind.CRUSHING_WHEEL)));
+        check("CMM saw 对应 saw 倍率", () -> "saw".equals(
+                MekanicalCreateRecipeGate.cmmMachineTypeName(MekanicalCreateRecipeGate.ModuleKind.SAW)));
+        check("未知模块没有 CMM 机型映射", () -> MekanicalCreateRecipeGate.cmmMachineTypeName(
+                MekanicalCreateRecipeGate.ModuleKind.NONE) == null);
+        check("CMM brass 档位 ID 映射", () -> MekanicalCreateRecipeGate.cmmTierId(
+                rl("createmoremachines:brass_mechanical_press")).equals(rl("createmoremachines:brass")));
+        check("CMM netherite 档位 ID 映射", () -> MekanicalCreateRecipeGate.cmmTierId(
+                rl("createmoremachines:netherite_mechanical_press")).equals(rl("createmoremachines:netherite")));
+        check("CMM end 档位 ID 映射", () -> MekanicalCreateRecipeGate.cmmTierId(
+                rl("createmoremachines:end_mechanical_press")).equals(rl("createmoremachines:end")));
+        check("CMM beyond 档位 ID 映射", () -> MekanicalCreateRecipeGate.cmmTierId(
+                rl("createmoremachines:beyond_mechanical_press")).equals(rl("createmoremachines:beyond")));
+        check("CMM creative 档位 ID 映射", () -> MekanicalCreateRecipeGate.cmmTierId(
+                rl("createmoremachines:creative_mechanical_press")).equals(rl("createmoremachines:creative")));
+        check("未知 CMM 模块倍率回退为 1", () -> MekanicalCreateRecipeGate.getCmmProcessingMultiple(
+                rl("createmoremachines:netherite_casing")) == 1);
+
         // ---- 退役的 createmoremoremachines 命名空间不再识别（独立 CMMM 已并入 CMM 3.0）----
         check("旧 CMMM 命名空间分级锯不再识别", () -> MekanicalCreateRecipeGate.getModuleKind(
                 rl("createmoremoremachines:brass_mechanical_saw"))
@@ -360,6 +398,12 @@ public final class ConfigTest {
         check("Mekanical-Create 不在场时其 mixin 不应用", () -> !mekanicalPlugin.shouldApplyMixin(
                 "com.simibubi.create.content.kinetics.crusher.CrushingWheelControllerBlockEntity",
                 "org.minecart.more_formula.compat.mekanicalcreate.mixin.SimulationRecipeResolverMixin"));
+
+        MoreFormulaAenxMekanicalCreateMixinConfigPlugin aenxPlugin = new MoreFormulaAenxMekanicalCreateMixinConfigPlugin();
+        aenxPlugin.onLoad("mixin.more_formula.aenx_mekanical_create");
+        check("AENX-Mekanical-Create 不在场时其 mixin 不应用", () -> !aenxPlugin.shouldApplyMixin(
+                "io.github.langqi99.mekanicalcreate.content.SimulationRecipeResolver",
+                "org.minecart.more_formula.compat.mekanicalcreate.mixin.AenxSimulationRecipeResolverMixin"));
 
         // ---- 新增：同输入多配方择优（复现 yunkuang.js 的 t1/t2 场景）----
         selectionTests();

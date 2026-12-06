@@ -6,6 +6,14 @@
 
 本mod由ai辅助开发
 
+## 0.3.0 更新说明
+
+1. **兼容 AENX-Mekanical-Create 0.4.0**：通过公开 API 接入模拟腔并行倍率，不再依赖 AENX 模拟腔内部 Mixin。
+2. **兼容 Create: More Machines 3.3**：默认使用 CMM 3.3，运行时最低版本仍保持 CMM 3.0。
+3. **组合并行倍率**：模拟腔最终并行数按 `Mekanical 原生并行数 × CMM processing_multiple × More Formula Mekanical 倍率` 计算，结果在 `Integer.MAX_VALUE` 处饱和。
+4. **双 Mekanical 变体**：支持 `mekanicalcreate` 0.2.8+ 与 `aenx_mekanical_create` 0.4.0+，两者不能在同一实例同时安装。
+5. **JEI 与门槛过滤**：AENX 新展示目录继续按配方门槛只显示最低适用档位。
+
 ## 0.2.5 更新说明
 
 0.1.2 之后的改动（**BREAKING**）：
@@ -213,7 +221,10 @@
 | 模组 | modId | 版本要求 | 作用 |
 |------|-------|----------|------|
 | Create: Hand Made | `create_hand_made` | 0.2.0-beta 或更高 | 手工机器只允许处理 `Tier.ZERO` 配方 |
-| Mekanical-Create | `mekanicalcreate` | 0.2.8 或更高（需 Mekanism） | 按 CMM 模块等级提供速度/并行加成（服务器 TOML 配置可调） |
+| Mekanical-Create | `mekanicalcreate` | 0.2.8 或更高版本（需 Mekanism） | 提供模拟腔并行与工厂速度兼容 |
+| AENX-Mekanical-Create | `aenx_mekanical_create` | 0.4.0 或更高版本（需 Mekanism） | 提供模拟腔并行与工厂速度兼容 |
+
+两种 Mekanical 实现共享 Java 包，**同一实例只能安装其中一种**。模拟腔 lane 数按 `Mekanical 原生并行数 × CMM 对应档位/机型 processing_multiple × More Formula Mekanical 倍率` 计算，超过 `Integer.MAX_VALUE` 时饱和；工厂 work budget 仍使用服务器 TOML 中的 More Formula 倍率配置。
 
 ## 功能
 

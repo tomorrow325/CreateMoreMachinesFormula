@@ -79,11 +79,30 @@ public final class MekanicalCreateSpeedConfig {
     }
 
     public static int scaleParallelCount(int baseCount, int multiplier) {
+        return scaleParallelCount(baseCount, multiplier, 1);
+    }
+
+    public static int scaleParallelCount(int baseCount, int cmmMultiplier,
+                                         int formulaMultiplier) {
         if (baseCount <= 0) {
             return baseCount;
         }
-        long scaled = (long) baseCount * clampMultiplier(multiplier);
-        return (int) Math.min(Integer.MAX_VALUE, scaled);
+        long combinedMultiplier = (long) Math.max(1, cmmMultiplier)
+                * clampMultiplier(formulaMultiplier);
+        if (combinedMultiplier > Integer.MAX_VALUE
+                || baseCount > Integer.MAX_VALUE / combinedMultiplier) {
+            return Integer.MAX_VALUE;
+        }
+        return (int) (baseCount * combinedMultiplier);
+    }
+
+    public static int scaleParallelCount(int baseCount, ItemStack module) {
+        return scaleParallelCount(baseCount,
+                MekanicalCreateRecipeGate.getCmmProcessingMultiple(
+                        module.isEmpty() ? null
+                                : net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                .getKey(module.getItem())),
+                getMultiplier(module));
     }
 
     public static long scaleWorkBudget(long baseWork, int multiplier) {

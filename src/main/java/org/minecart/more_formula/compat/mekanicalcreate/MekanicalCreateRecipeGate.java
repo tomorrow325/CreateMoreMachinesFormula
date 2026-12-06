@@ -4,6 +4,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.yxiao233.createmoremachines.api.registry.BuiltInAdvancedMachineTypes;
+import net.yxiao233.createmoremachines.api.registry.CMMTier;
 import org.minecart.more_formula.Config;
 
 import java.lang.reflect.InvocationTargetException;
@@ -60,6 +62,59 @@ public final class MekanicalCreateRecipeGate {
             return ModuleKind.SAW;
         }
         return ModuleKind.NONE;
+    }
+
+    public static String cmmMachineTypeName(ModuleKind kind) {
+        return switch (kind) {
+            case DEPLOYER -> "deployer";
+            case PRESS -> "press";
+            case MIXER -> "mixer";
+            case SPOUT -> "spout";
+            case CRUSHING_WHEEL -> "crushing_wheel";
+            case SAW -> "saw";
+            case NONE -> null;
+        };
+    }
+
+    public static ResourceLocation cmmTierId(ResourceLocation moduleId) {
+        String tierName = switch (getModuleTier(moduleId)) {
+            case Config.CREATIVE_TIER -> "creative";
+            case 1 -> "brass";
+            case 2 -> "netherite";
+            case 3 -> "end";
+            case 4 -> "beyond";
+            default -> null;
+        };
+        return tierName == null ? null
+                : ResourceLocation.fromNamespaceAndPath(CMM_NAMESPACE, tierName);
+    }
+
+    public static int getCmmProcessingMultiple(ResourceLocation moduleId) {
+        ModuleKind kind = getModuleKind(moduleId);
+        ResourceLocation tierId = cmmTierId(moduleId);
+        if (tierId == null || cmmMachineTypeName(kind) == null) {
+            return 1;
+        }
+
+        CMMTier tier = CMMTier.getTiers().get(tierId);
+        if (tier == null) {
+            return 1;
+        }
+        int multiplier = tier.getProcessingMultiple(cmmMachineType(kind));
+        return multiplier > 0 ? multiplier : 1;
+    }
+
+    private static BuiltInAdvancedMachineTypes.AdvancedMachineType<?> cmmMachineType(
+            ModuleKind kind) {
+        return switch (kind) {
+            case DEPLOYER -> BuiltInAdvancedMachineTypes.DEPLOYER;
+            case PRESS -> BuiltInAdvancedMachineTypes.PRESS;
+            case MIXER -> BuiltInAdvancedMachineTypes.MIXER;
+            case SPOUT -> BuiltInAdvancedMachineTypes.SPOUT;
+            case CRUSHING_WHEEL -> BuiltInAdvancedMachineTypes.CRUSHING_WHEEL;
+            case SAW -> BuiltInAdvancedMachineTypes.SAW;
+            case NONE -> null;
+        };
     }
 
     public static boolean isSupportedModule(ItemStack module, boolean allowFluidProcessing) {
